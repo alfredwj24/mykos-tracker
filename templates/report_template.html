@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyKos Tracker — Weekly Price Report ({{ generated_on }})</title>
+<style>
+  /* Everything is inline so the report opens with no internet and no CSS files. */
+  :root {
+    --ink: #1f2933;
+    --muted: #6b7785;
+    --line: #e4e8ee;
+    --up: #c0392b;
+    --down: #1e8449;
+    --stable: #8a94a0;
+    --accent: #1f6feb;
+    --bg-soft: #f6f8fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    margin: 0;
+    background: #fff;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { border-bottom: 3px solid var(--accent); padding-bottom: 16px; margin-bottom: 28px; }
+  h1 { margin: 0; font-size: 26px; }
+  h2 { font-size: 19px; margin: 36px 0 12px; }
+  .subtitle { color: var(--muted); margin-top: 4px; font-size: 14px; }
+
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .card {
+    flex: 1 1 150px; background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .card .value { font-size: 24px; font-weight: 700; }
+  .card .label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: var(--bg-soft); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .stable { color: var(--stable); }
+  .pill.up { background: #fdecea; }
+  .pill.down { background: #e8f6ee; }
+  .pill.stable { background: #eef1f4; }
+  .status-success { color: var(--down); font-weight: 600; }
+  .status-failed { color: var(--up); font-weight: 600; }
+
+  .charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .chart { border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .chart img { width: 100%; height: auto; display: block; }
+
+  .cheapest { color: var(--down); font-weight: 600; }
+  .dearest { color: var(--up); font-weight: 600; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media (max-width: 640px) { .charts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>MyKos Tracker — Weekly Price Report</h1>
+    <div class="subtitle">
+      Generated {{ generated_on }} · data {{ stats.date_from }} to {{ stats.date_to }}
+      · source: DOSM PriceCatcher
+    </div>
+  </header>
+
+  <!-- Summary -->
+  <section>
+    <div class="cards">
+      <div class="card"><div class="value">{{ stats.total_items }}</div><div class="label">items tracked</div></div>
+      <div class="card"><div class="value">{{ "{:,}".format(stats.total_records) }}</div><div class="label">price records</div></div>
+      <div class="card"><div class="value">{{ stats.total_weeks }}</div><div class="label">weeks of data</div></div>
+      <div class="card"><div class="value">{{ stats.total_premises }}</div><div class="label">premises</div></div>
+      <div class="card">
+        <div class="value status-{{ last_status }}">{{ last_status }}</div>
+        <div class="label">last pipeline run</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Biggest movers -->
+  <section>
+    <h2>Price changes — week over week</h2>
+    {% if change_rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="num">Last week (RM)</th>
+          <th class="num">This week (RM)</th>
+          <th class="num">Change (RM)</th>
+          <th class="num">Change (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in change_rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td class="num">{{ "%.2f"|format(row.prev) }}</td>
+          <td class="num">{{ "%.2f"|format(row.curr) }}</td>
+          <td class="num {{ row.direction }}">{{ "%+.2f"|format(row.change_rm) }}</td>
+          <td class="num"><span class="pill {{ row.direction }}">{{ "%+.1f"|format(row.change_pct) }}%</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="subtitle">Not enough weeks of data yet to compute a change. Run the pipeline again next week.</p>
+    {% endif %}
+  </section>
+
+  <!-- Trends -->
+  <section>
+    <h2>Price trends — last {{ stats.total_weeks }} weeks</h2>
+    {% if charts %}
+    <div class="charts">
+      {% for chart in charts %}
+      <div class="chart"><img alt="{{ chart.label }} price trend" src="{{ chart.image }}"></div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="subtitle">Charts need at least two weeks of data.</p>
+    {% endif %}
+  </section>
+
+  <!-- State comparison -->
+  <section>
+    <h2>Where is it cheapest this week?</h2>
+    {% if state_rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          {% for state in states %}<th class="num">{{ state }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in state_rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          {% for state in states %}
+            {% set price = row.prices[state] %}
+            <td class="num
+              {%- if state == row.cheapest %} cheapest{% elif state == row.dearest %} dearest{% endif %}">
+              {% if price is not none %}{{ "%.2f"|format(price) }}{% else %}—{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="subtitle">Green = cheapest state for that item, red = most expensive.</p>
+    {% else %}
+    <p class="subtitle">No state breakdown available yet.</p>
+    {% endif %}
+  </section>
+
+  <!-- Pipeline history -->
+  <section>
+    <h2>Recent pipeline runs</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Run at</th><th>Status</th>
+          <th class="num">Inserted</th><th class="num">Skipped</th><th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in history %}
+        <tr>
+          <td>{{ run.run_at }}</td>
+          <td class="status-{{ run.status }}">{{ run.status }}</td>
+          <td class="num">{{ "{:,}".format(run.rows_inserted or 0) }}</td>
+          <td class="num">{{ "{:,}".format(run.rows_skipped or 0) }}</td>
+          <td>{{ run.error_message or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    MyKos Tracker · automated weekly grocery price pipeline · data &copy; Department of
+    Statistics Malaysia (DOSM) PriceCatcher, used under the terms of the official open data licence.
+  </footer>
+
+</div>
+</body>
+</html>
