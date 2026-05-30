@@ -176,20 +176,5 @@ to fixing each:
 
 ---
 
-## Portfolio context
-
-Third of three projects:
-
-1. **MakanPredict** — an ML classifier for hawker-meal price tiers.
-2. **MakanPredict API** — a FastAPI service serving that model.
-3. **MyKos Tracker** *(this project)* — the data-engineering groundwork.
-
-Cleaning months of real Malaysian price data is what gave me the intuition the
-modelling projects assumed: how prices cluster by location and category. That
-fed two MakanPredict features directly — `city_tier` and
-`price_vs_category_median`.
-
----
-
 *Data © Department of Statistics Malaysia (DOSM) PriceCatcher, used under the
 official open-data licence.*
