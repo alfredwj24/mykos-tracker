@@ -1,0 +1,33 @@
+# --- Data (generated / large, not source) ---
+data/raw/
+data/processed/
+data/*.db
+data/mykos.db
+
+# Keep the folder structure without the contents.
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Tooling / virtual envs ---
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Editors / OS ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- Project notes not meant for the public repo ---
+mykos_tracker_prompt.md
